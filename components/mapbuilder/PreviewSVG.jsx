@@ -1,0 +1,2 @@
+import { styles } from "./styles";
+export default function PreviewSVG({svgOriginal,svgCorrigido}){if(!svgCorrigido)return null;return <section style={styles.previewGrid}><div style={styles.previewCard}><h3>Antes</h3><div style={styles.previewBox} dangerouslySetInnerHTML={{__html:svgOriginal}} /></div><div style={styles.previewCard}><h3>Depois</h3><div style={styles.previewBox} dangerouslySetInnerHTML={{__html:svgCorrigido}} /></div></section>;}

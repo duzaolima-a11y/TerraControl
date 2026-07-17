@@ -1,0 +1,270 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model clientes {
+  id                Int          @id @default(autoincrement())
+  nome              String?      @db.VarChar(100)
+  cpf               String?      @db.VarChar(14)
+  telefone          String?      @db.VarChar(20)
+  empresa_id        Int?
+  empreendimento_id Int?
+  email             String?      @db.VarChar(120)
+  rg                String?      @db.VarChar(30)
+  endereco          String?
+  cidade            String?      @db.VarChar(100)
+  uf                String?      @db.VarChar(2)
+  estado_civil      String?      @db.VarChar(50)
+  profissao         String?      @db.VarChar(100)
+  observacoes       String?
+  documentos        documentos[]
+  vendas            vendas[]
+}
+
+model lotes {
+  id                String     @id @db.VarChar(20)
+  quadra            String?    @db.VarChar(10)
+  lote              String?    @db.VarChar(10)
+  status            String?    @default("disponivel") @db.VarChar(20)
+  empresa_id        Int?
+  empreendimento_id Int?
+  area              Decimal?   @db.Decimal(10, 2)
+  valor             Decimal?   @db.Decimal(12, 2)
+  frente            Decimal?   @db.Decimal(10, 2)
+  fundo             Decimal?   @db.Decimal(10, 2)
+  lado_esquerdo     Decimal?   @db.Decimal(10, 2)
+  lado_direito      Decimal?   @db.Decimal(10, 2)
+  reservas          reservas[]
+  vendas            vendas[]
+}
+
+model vendas {
+  id                  Int             @id @default(autoincrement())
+  lote_id             String?         @db.VarChar(20)
+  cliente_id          Int?
+  valor_total         Decimal?        @db.Decimal(12, 2)
+  entrada             Decimal?        @db.Decimal(12, 2)
+  qtd_parcelas        Int?
+  data_venda          DateTime?       @default(now()) @db.Timestamp(6)
+  status              String?         @default("ativa") @db.VarChar(20)
+  motivo_cancelamento String?
+  cancelada_em        DateTime?       @db.Timestamp(6)
+  cancelada_por       String?         @db.VarChar(100)
+  empresa_id          Int?
+  empreendimento_id   Int?
+  caixa               caixa[]
+  documentos          documentos[]
+  eventos_venda       eventos_venda[]
+  parcelas            parcelas[]
+  recebimentos        recebimentos[]
+  renegociacoes       renegociacoes[]
+  clientes            clientes?       @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lotes               lotes?          @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model reservas {
+  id                  Int       @id @default(autoincrement())
+  lote_id             String    @db.VarChar(20)
+  nome                String    @db.VarChar(100)
+  cpf                 String?   @db.VarChar(14)
+  telefone            String    @db.VarChar(20)
+  email               String?   @db.VarChar(120)
+  forma_compra        String?   @db.VarChar(30)
+  entrada             Decimal?  @db.Decimal(12, 2)
+  qtd_parcelas        Int?
+  observacao          String?
+  origem              String?   @default("site") @db.VarChar(30)
+  corretor            String?   @db.VarChar(100)
+  status              String?   @default("pendente") @db.VarChar(20)
+  data_reserva        DateTime? @default(now()) @db.Timestamp(6)
+  data_resposta       DateTime? @db.Timestamp(6)
+  motivo_cancelamento String?
+  empresa_id          Int?
+  empreendimento_id   Int?
+  lotes               lotes     @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model usuarios {
+  id         Int       @id @default(autoincrement())
+  nome       String    @db.VarChar(100)
+  email      String    @unique @db.VarChar(120)
+  senha      String    @db.VarChar(100)
+  nivel      String?   @default("admin") @db.VarChar(30)
+  ativo      Boolean?  @default(true)
+  criado_em  DateTime? @default(now()) @db.Timestamp(6)
+  empresa_id Int?
+  empresas   empresas? @relation(fields: [empresa_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model empreendimentos {
+  id         Int       @id @default(autoincrement())
+  empresa_id Int
+  nome       String    @db.VarChar(150)
+  cidade     String?   @db.VarChar(100)
+  uf         String?   @db.VarChar(2)
+  descricao  String?
+  ativo      Boolean?  @default(true)
+  criado_em  DateTime? @default(now()) @db.Timestamp(6)
+  empresas   empresas  @relation(fields: [empresa_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model empresas {
+  id              Int               @id @default(autoincrement())
+  nome            String            @db.VarChar(150)
+  cnpj            String?           @db.VarChar(20)
+  telefone        String?           @db.VarChar(20)
+  email           String?           @db.VarChar(120)
+  cidade          String?           @db.VarChar(100)
+  uf              String?           @db.VarChar(2)
+  logo_url        String?
+  cor_primaria    String?           @default("#0F4C81") @db.VarChar(20)
+  cor_secundaria  String?           @default("#FFC107") @db.VarChar(20)
+  cor_sucesso     String?           @default("#16A34A") @db.VarChar(20)
+  ativo           Boolean?          @default(true)
+  criado_em       DateTime?         @default(now()) @db.Timestamp(6)
+  empreendimentos empreendimentos[]
+  usuarios        usuarios[]
+}
+
+model mapas {
+  id                Int       @id @default(autoincrement())
+  empresa_id        Int?
+  empreendimento_id Int?
+  nome              String?   @db.VarChar(150)
+  svg               String
+  ativo             Boolean?  @default(true)
+  criado_em         DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model caixa {
+  id                     Int                     @id @default(autoincrement())
+  tipo                   String                  @db.VarChar(20)
+  categoria_id           Int?
+  venda_id               Int?
+  recebimento_id         Int?
+  descricao              String?
+  valor                  Decimal                 @db.Decimal(12, 2)
+  data_movimento         DateTime?               @default(now()) @db.Timestamp(6)
+  origem                 String?                 @db.VarChar(50)
+  criado_em              DateTime?               @default(now()) @db.Timestamp(6)
+  categorias_financeiras categorias_financeiras? @relation(fields: [categoria_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  recebimentos           recebimentos?           @relation(fields: [recebimento_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vendas                 vendas?                 @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model categorias_financeiras {
+  id        Int       @id @default(autoincrement())
+  nome      String    @db.VarChar(100)
+  tipo      String    @db.VarChar(20)
+  ativo     Boolean?  @default(true)
+  criado_em DateTime? @default(now()) @db.Timestamp(6)
+  caixa     caixa[]
+}
+
+model parcelas {
+  id              Int            @id @default(autoincrement())
+  venda_id        Int
+  numero          Int
+  vencimento      DateTime       @db.Date
+  valor           Decimal        @db.Decimal(12, 2)
+  juros           Decimal?       @default(0) @db.Decimal(12, 2)
+  multa           Decimal?       @default(0) @db.Decimal(12, 2)
+  desconto        Decimal?       @default(0) @db.Decimal(12, 2)
+  valor_pago      Decimal?       @default(0) @db.Decimal(12, 2)
+  data_pagamento  DateTime?      @db.Timestamp(6)
+  status          String?        @default("aberta") @db.VarChar(20)
+  observacao      String?
+  criado_em       DateTime?      @default(now()) @db.Timestamp(6)
+  saldo           Decimal        @default(0) @db.Decimal(12, 2)
+  versao_plano    Int            @default(1)
+  renegociacao_id Int?
+  origem          String?        @default("original") @db.VarChar(20)
+  renegociacoes   renegociacoes? @relation(fields: [renegociacao_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vendas          vendas         @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  recebimentos    recebimentos[]
+
+  @@index([renegociacao_id], map: "idx_parcelas_renegociacao_id")
+  @@index([venda_id, versao_plano], map: "idx_parcelas_venda_versao")
+}
+
+model recebimentos {
+  id               Int       @id @default(autoincrement())
+  parcela_id       Int?
+  venda_id         Int?
+  data_recebimento DateTime? @default(now()) @db.Timestamp(6)
+  valor            Decimal   @db.Decimal(12, 2)
+  forma_pagamento  String?   @db.VarChar(30)
+  observacao       String?
+  criado_em        DateTime? @default(now()) @db.Timestamp(6)
+  tipo_recebimento String?   @default("parcela") @db.VarChar(30)
+  caixa            caixa[]
+  parcelas         parcelas? @relation(fields: [parcela_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vendas           vendas?   @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tipo_recebimento], map: "idx_recebimentos_tipo")
+}
+
+model documentos {
+  id              Int       @id @default(autoincrement())
+  venda_id        Int
+  cliente_id      Int?
+  tipo            String    @db.VarChar(50)
+  titulo          String?   @db.VarChar(150)
+  arquivo_url     String?
+  conteudo        String?
+  status          String?   @default("gerado") @db.VarChar(30)
+  versao          Int?      @default(1)
+  hash            String?   @db.VarChar(120)
+  criado_em       DateTime? @default(now()) @db.Timestamp(6)
+  referencia_tipo String?   @db.VarChar(30)
+  referencia_id   Int?
+  enviado_em      DateTime? @db.Timestamp(6)
+  assinado_em     DateTime? @db.Timestamp(6)
+  arquivado_em    DateTime? @db.Timestamp(6)
+  cancelado_em    DateTime? @db.Timestamp(6)
+  atualizado_em   DateTime? @default(now()) @db.Timestamp(6)
+  clientes        clientes? @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vendas          vendas    @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status], map: "idx_documentos_status")
+  @@index([venda_id, tipo, versao(sort: Desc)], map: "idx_documentos_venda_tipo_versao")
+}
+
+model renegociacoes {
+  id                   Int        @id @default(autoincrement())
+  venda_id             Int
+  saldo_anterior       Decimal    @db.Decimal(12, 2)
+  entrada_renegociacao Decimal    @default(0) @db.Decimal(12, 2)
+  novo_saldo           Decimal    @db.Decimal(12, 2)
+  nova_qtd_parcelas    Int
+  primeiro_vencimento  DateTime   @db.Date
+  motivo               String?
+  criado_em            DateTime?  @default(now()) @db.Timestamp(6)
+  parcelas             parcelas[]
+  vendas               vendas     @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([venda_id], map: "idx_renegociacoes_venda_id")
+}
+
+model eventos_venda {
+  id              Int      @id @default(autoincrement())
+  venda_id        Int
+  tipo            String   @db.VarChar(50)
+  titulo          String   @db.VarChar(150)
+  descricao       String?
+  referencia_tipo String?  @db.VarChar(30)
+  referencia_id   Int?
+  dados           Json?
+  criado_em       DateTime @default(now()) @db.Timestamp(6)
+  vendas          vendas   @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([criado_em(sort: Desc)], map: "idx_eventos_venda_criado_em")
+  @@index([referencia_tipo, referencia_id], map: "idx_eventos_venda_referencia")
+  @@index([venda_id], map: "idx_eventos_venda_venda_id")
+}

@@ -1,0 +1,2 @@
+import { styles } from "./styles";
+export default function SqlViewer({sql}){if(!sql)return null;return <section style={styles.section}><h3>🧾 SQL gerado</h3><textarea readOnly value={sql} style={styles.sql}/></section>;}

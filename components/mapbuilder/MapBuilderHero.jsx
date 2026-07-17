@@ -1,0 +1,2 @@
+import { styles } from "./styles";
+export default function MapBuilderHero(){return <section style={styles.hero}><span style={styles.badge}>🧩 Assistente de Implantação</span><h2 style={styles.titulo}>TerraControl Map Builder</h2><p style={styles.subtitulo}>Importe um SVG do Inkscape, corrija os IDs dos lotes, valide o mapa, gere o SQL e publique o mapa automaticamente no TerraControl.</p></section>;}

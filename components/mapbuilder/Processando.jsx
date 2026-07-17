@@ -1,0 +1,2 @@
+import { styles } from "./styles";
+export default function Processando({progresso=75,etapa="Analisando SVG..."}){return <section style={styles.processando}><strong>{etapa}</strong><div style={styles.barra}><div style={{...styles.barraInterna,width:`${progresso}%`}} /></div><span>Corrigindo IDs, validando lotes e gerando SQL.</span></section>;}

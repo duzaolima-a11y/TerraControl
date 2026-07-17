@@ -1,0 +1,2 @@
+import { styles } from "./styles";
+export default function UploadSVG({arquivoNome,onProcessar}){return <><label style={styles.upload}><strong>Selecionar arquivo SVG</strong><span>Arquivo exportado ou salvo pelo Inkscape</span><input type="file" accept=".svg" onChange={onProcessar} hidden /></label>{arquivoNome&&<p style={styles.arquivo}>Arquivo selecionado: <strong>{arquivoNome}</strong></p>}</>;}
