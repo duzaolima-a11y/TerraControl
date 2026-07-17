@@ -5,6 +5,10 @@ export default function ClienteDetalhes({ cliente }) {
     return <p>Cliente não encontrado.</p>;
   }
 
+  const vendas = Array.isArray(cliente.vendas)
+    ? cliente.vendas
+    : [];
+
   const vendasAtivas = vendas.filter(
     (venda) => venda.status !== "cancelada"
   );

@@ -345,6 +345,19 @@ export default function MapaLotes({ modoInicial = "cliente" }) {
       event.currentTarget
     );
 
+    const formaCompra = String(
+      form.get("forma_compra") || ""
+    );
+
+    const valorInformado = Number(
+      form.get("entrada") || 0
+    );
+
+    const quantidadeParcelas =
+      formaCompra === "avista"
+        ? 0
+        : Number(form.get("qtd_parcelas") || 0);
+
     const dadosReserva = {
       lote_id: popup.id,
       nome: form.get("nome"),
@@ -352,8 +365,8 @@ export default function MapaLotes({ modoInicial = "cliente" }) {
       cpf: form.get("cpf"),
       email: form.get("email"),
       forma_compra: form.get("forma_compra"),
-      entrada: form.get("entrada"),
-      qtd_parcelas: form.get("qtd_parcelas"),
+      entrada: valorInformado,
+      qtd_parcelas: quantidadeParcelas,
       observacao: form.get("observacao"),
     };
 
