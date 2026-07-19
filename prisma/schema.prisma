@@ -44,27 +44,34 @@ model lotes {
 }
 
 model vendas {
-  id                  Int             @id @default(autoincrement())
-  lote_id             String?         @db.VarChar(20)
+  id                  Int                   @id @default(autoincrement())
+  lote_id             String?               @db.VarChar(20)
   cliente_id          Int?
-  valor_total         Decimal?        @db.Decimal(12, 2)
-  entrada             Decimal?        @db.Decimal(12, 2)
+  valor_total         Decimal?              @db.Decimal(12, 2)
+  entrada             Decimal?              @db.Decimal(12, 2)
   qtd_parcelas        Int?
-  data_venda          DateTime?       @default(now()) @db.Timestamp(6)
-  status              String?         @default("ativa") @db.VarChar(20)
+  data_venda          DateTime?             @default(now()) @db.Timestamp(6)
+  status              String?               @default("ativa") @db.VarChar(20)
   motivo_cancelamento String?
-  cancelada_em        DateTime?       @db.Timestamp(6)
-  cancelada_por       String?         @db.VarChar(100)
+  cancelada_em        DateTime?             @db.Timestamp(6)
+  cancelada_por       String?               @db.VarChar(100)
   empresa_id          Int?
   empreendimento_id   Int?
+  reserva_id          Int?
+  proposta_aceita_id  Int?
   caixa               caixa[]
   documentos          documentos[]
   eventos_venda       eventos_venda[]
   parcelas            parcelas[]
   recebimentos        recebimentos[]
   renegociacoes       renegociacoes[]
-  clientes            clientes?       @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  lotes               lotes?          @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  clientes            clientes?             @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lotes               lotes?                @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reservas            reservas?             @relation(fields: [reserva_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  proposta_aceita     propostas_comerciais? @relation("PropostaAceitaVenda", fields: [proposta_aceita_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([reserva_id], map: "idx_vendas_reserva_id")
+  @@index([proposta_aceita_id], map: "idx_vendas_proposta_aceita_id")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -87,7 +94,119 @@ model reservas {
   motivo_cancelamento String?
   empresa_id          Int?
   empreendimento_id   Int?
-  lotes               lotes     @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  valor_tabela           Decimal?  @db.Decimal(12, 2)
+  desconto               Decimal?  @default(0) @db.Decimal(12, 2)
+  valor_total_negociado  Decimal?  @db.Decimal(12, 2)
+  entrada_negociada      Decimal?  @default(0) @db.Decimal(12, 2)
+  valor_parcela          Decimal?  @db.Decimal(12, 2)
+  primeiro_vencimento    DateTime? @db.Timestamp(6)
+  intervalo_dias         Int?      @default(30)
+  observacoes_negociacao String?
+  data_proposta          DateTime? @db.Timestamp(6)
+
+  lotes      lotes                   @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  documentos documentos[]
+  propostas  propostas_comerciais[]
+  eventos    eventos_comerciais[]
+  pagamentos pagamentos_comerciais[]
+  vendas     vendas[]
+}
+
+model propostas_comerciais {
+  id         Int    @id @default(autoincrement())
+  reserva_id Int
+  numero     Int
+  status     String @default("rascunho") @db.VarChar(30)
+
+  valor_tabela          Decimal   @db.Decimal(12, 2)
+  desconto              Decimal   @default(0) @db.Decimal(12, 2)
+  valor_total_negociado Decimal   @db.Decimal(12, 2)
+  entrada_negociada     Decimal   @default(0) @db.Decimal(12, 2)
+  qtd_parcelas          Int       @default(0)
+  valor_parcela         Decimal?  @db.Decimal(12, 2)
+  primeiro_vencimento   DateTime? @db.Date
+  intervalo_dias        Int       @default(30)
+
+  forma_pagamento String? @db.VarChar(30)
+  observacoes     String?
+  motivo_recusa   String?
+
+  criada_por    String?   @db.VarChar(100)
+  criada_em     DateTime  @default(now()) @db.Timestamp(6)
+  atualizada_em DateTime  @default(now()) @updatedAt @db.Timestamp(6)
+  enviada_em    DateTime? @db.Timestamp(6)
+  aceita_em     DateTime? @db.Timestamp(6)
+  recusada_em   DateTime? @db.Timestamp(6)
+  cancelada_em  DateTime? @db.Timestamp(6)
+
+  reservas reservas @relation(fields: [reserva_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  vendas     vendas[]                @relation("PropostaAceitaVenda")
+  eventos    eventos_comerciais[]
+  pagamentos pagamentos_comerciais[]
+
+  @@unique([reserva_id, numero], map: "uq_propostas_reserva_numero")
+  @@index([reserva_id, status], map: "idx_propostas_reserva_status")
+  @@index([criada_em(sort: Desc)], map: "idx_propostas_criada_em")
+}
+
+model eventos_comerciais {
+  id           Int  @id @default(autoincrement())
+  reserva_id   Int
+  proposta_id  Int?
+  pagamento_id Int?
+  documento_id Int?
+
+  tipo      String  @db.VarChar(50)
+  titulo    String  @db.VarChar(150)
+  descricao String?
+  usuario   String? @db.VarChar(100)
+
+  referencia_tipo String? @db.VarChar(30)
+  referencia_id   Int?
+  dados           Json?
+
+  criado_em DateTime @default(now()) @db.Timestamp(6)
+
+  reservas              reservas               @relation(fields: [reserva_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  propostas_comerciais  propostas_comerciais?  @relation(fields: [proposta_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  pagamentos_comerciais pagamentos_comerciais? @relation(fields: [pagamento_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  documentos            documentos?            @relation(fields: [documento_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([reserva_id, criado_em(sort: Desc)], map: "idx_eventos_comerciais_reserva_data")
+  @@index([proposta_id], map: "idx_eventos_comerciais_proposta")
+  @@index([pagamento_id], map: "idx_eventos_comerciais_pagamento")
+  @@index([documento_id], map: "idx_eventos_comerciais_documento")
+  @@index([referencia_tipo, referencia_id], map: "idx_eventos_comerciais_referencia")
+}
+
+model pagamentos_comerciais {
+  id          Int  @id @default(autoincrement())
+  reserva_id  Int
+  proposta_id Int?
+
+  tipo            String   @default("entrada") @db.VarChar(30)
+  status          String   @default("confirmado") @db.VarChar(30)
+  valor           Decimal  @db.Decimal(12, 2)
+  forma_pagamento String   @db.VarChar(30)
+  data_pagamento  DateTime @default(now()) @db.Timestamp(6)
+
+  comprovante_url     String?
+  observacao          String?
+  registrado_por      String?   @db.VarChar(100)
+  criado_em           DateTime  @default(now()) @db.Timestamp(6)
+  atualizado_em       DateTime  @default(now()) @updatedAt @db.Timestamp(6)
+  cancelado_em        DateTime? @db.Timestamp(6)
+  motivo_cancelamento String?
+
+  reservas             reservas              @relation(fields: [reserva_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  propostas_comerciais propostas_comerciais? @relation(fields: [proposta_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  eventos              eventos_comerciais[]
+
+  @@index([reserva_id, status], map: "idx_pagamentos_comerciais_reserva_status")
+  @@index([proposta_id], map: "idx_pagamentos_comerciais_proposta")
+  @@index([data_pagamento(sort: Desc)], map: "idx_pagamentos_comerciais_data")
 }
 
 model usuarios {
@@ -212,7 +331,8 @@ model recebimentos {
 
 model documentos {
   id              Int       @id @default(autoincrement())
-  venda_id        Int
+  venda_id        Int?
+  reserva_id      Int?
   cliente_id      Int?
   tipo            String    @db.VarChar(50)
   titulo          String?   @db.VarChar(150)
@@ -229,11 +349,16 @@ model documentos {
   arquivado_em    DateTime? @db.Timestamp(6)
   cancelado_em    DateTime? @db.Timestamp(6)
   atualizado_em   DateTime? @default(now()) @db.Timestamp(6)
-  clientes        clientes? @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  vendas          vendas    @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  clientes clientes? @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vendas   vendas?   @relation(fields: [venda_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reservas reservas? @relation(fields: [reserva_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  eventos_comerciais eventos_comerciais[]
 
   @@index([status], map: "idx_documentos_status")
   @@index([venda_id, tipo, versao(sort: Desc)], map: "idx_documentos_venda_tipo_versao")
+  @@index([reserva_id, tipo, versao(sort: Desc)], map: "idx_documentos_reserva_tipo_versao")
 }
 
 model renegociacoes {
